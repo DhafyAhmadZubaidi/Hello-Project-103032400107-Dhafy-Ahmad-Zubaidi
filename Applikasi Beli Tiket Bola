@@ -1,0 +1,394 @@
+package main
+
+import (
+	"fmt"
+	"os"
+	"os/exec"
+	"strings"
+)
+
+type Tiket struct {
+	NamaPembeli string
+	NomorKursi  int
+	Zona        string
+	Harga       int
+}
+
+const NMAX = 45
+
+var tiketTerjual [NMAX]Tiket
+
+func main() {
+	var pilihan int
+	for {
+		menu()
+		fmt.Scan(&pilihan)
+		switch pilihan {
+		case 1:
+			tampilkanKursi()
+		case 2:
+			beliTiket()
+		case 3:
+			cariPembeli()
+		case 4:
+			urutkanTiket()
+		case 5:
+			clearScreen()
+			fmt.Println("Terima kasih sudah membeli tiket!")
+			return
+		default:
+			fmt.Println("Pilihan tidak tersedia.")
+		}
+		fmt.Println("\nTekan ENTER untuk kembali ke menu...")
+		fmt.Scanln()
+		fmt.Scanln()
+	}
+}
+
+func hitungJumlahTiket() int {
+	var jumlah, i int
+	jumlah = 0
+	for i = 0; i < NMAX; i++ {
+		if tiketTerjual[i].NamaPembeli != "" {
+			jumlah++
+		}
+	}
+	return jumlah
+}
+
+func sisaKuotaZona(zona string) int {
+	var total, jumlah, i int
+	total = 0
+	switch zona {
+	case "Timur-Barat":
+		total = 15
+	case "Selatan-Utara":
+		total = 20
+	case "VIP":
+		total = 10
+	}
+	jumlah = 0
+	for i = 0; i < NMAX; i++ {
+		if tiketTerjual[i].Zona == zona {
+			jumlah++
+		}
+	}
+	return total - jumlah
+}
+
+func menu() {
+	clear()
+	fmt.Println(("╔══════════════════════════════════════════════════════════════╗"))
+	fmt.Println(("║             Aplikasi Pembelian Tiket Kursi Bola              ║"))
+	fmt.Println(("║                  Created by : Dhafy & Rafi                   ║"))
+	fmt.Println(("╚══════════════════════════════════════════════════════════════╝"))
+	fmt.Println(("╔══════════════════════════════════════════════════════════════╗"))
+	fmt.Println(("║                                                              ║"))
+	fmt.Println(("║                           MAIN MENU                          ║"))
+	fmt.Println(("║                                                              ║"))
+	fmt.Println(("╠══════════════════════════════════════════════════════════════╣"))
+	fmt.Println(("║     Selamat datang di aplikasi Pembelian Tiket Beli.         ║"))
+	fmt.Println(("║                                                              ║"))
+	fmt.Println(("║     1. Tampilkan Semua Tiket                                 ║"))
+	fmt.Println(("║     2. Beli Tiket                                            ║"))
+	fmt.Println(("║     3. Cari Nama Pembeli                                     ║"))
+	fmt.Println(("║     4. Urutkan Tiket Berdasarkan Nomor Kursi                 ║"))
+	fmt.Println(("║     5. Keluar                                                ║"))
+	fmt.Println(("║                                                              ║"))
+	fmt.Println(("║     Silakan pilih menu yang Anda butuhkan.                   ║"))
+	fmt.Println(("╚══════════════════════════════════════════════════════════════╝"))
+
+}
+
+func tampilkanKursi() {
+	clearScreen()
+	var jumlah, i int
+	
+	jumlah = hitungJumlahTiket()
+	if jumlah == 0 {
+		fmt.Println("Belum ada tiket terjual.")
+		return
+	}
+	fmt.Println("Daftar Tiket Terjual:")
+	for i = 0; i < jumlah; i++ {
+		fmt.Printf("%d. %s - Kursi %d - Zona %s - Rp%d\n", i+1, tiketTerjual[i].NamaPembeli, tiketTerjual[i].NomorKursi, tiketTerjual[i].Zona, tiketTerjual[i].Harga)
+	}
+}
+
+func beliTiket() {
+	var jumlah, i int
+	jumlah = hitungJumlahTiket()
+	if jumlah >= NMAX {
+		fmt.Println("Semua tiket telah terjual!")
+		return
+	}
+
+	var nama string
+	var kursi, zona, harga int
+	var namaZona string
+
+	fmt.Print("Nama Pembeli: ")
+	fmt.Scan(&nama)
+
+	fmt.Println("Pilih Zona Kursi:")
+	fmt.Println("1. Timur-Barat     = Rp 750.000 (kursi 1 - 15)")
+	fmt.Println("2. Selatan-Utara   = Rp 500.000 (kursi 16 - 35)")
+	fmt.Println("3. VIP             = Rp 1.000.000 (kursi 36 - 45)")
+	fmt.Print("Masukkan pilihan zona (1/2/3): ")
+	fmt.Scan(&zona)
+
+	switch zona {
+	case 1:
+		namaZona = "Timur-Barat"
+		if sisaKuotaZona(namaZona) == 0 {
+			fmt.Println("Kursi zona Timur-Barat habis!")
+			return
+		}
+		harga = 750000
+		fmt.Print("Masukkan nomor kursi (kursi 1 - 15): ")
+		fmt.Scan(&kursi)
+		if kursi < 1 || kursi > 15 {
+			fmt.Println("Nomor kursi tidak sesuai zona.")
+			return
+		}
+	case 2:
+		namaZona = "Selatan-Utara"
+		if sisaKuotaZona(namaZona) == 0 {
+			fmt.Println("Kursi zona Selatan-Utara habis!")
+			return
+		}
+		harga = 500000
+		fmt.Print("Masukkan nomor kursi (kursi 16 - 35): ")
+		fmt.Scan(&kursi)
+		if kursi < 16 || kursi > 35 {
+			fmt.Println("Nomor kursi tidak sesuai zona.")
+			return
+		}
+	case 3:
+		namaZona = "VIP"
+		if sisaKuotaZona(namaZona) == 0 {
+			fmt.Println("Kursi zona VIP habis!")
+			return
+		}
+		harga = 1000000
+		fmt.Print("Masukkan nomor kursi (kursi 36 - 45): ")
+		fmt.Scan(&kursi)
+		if kursi < 36 || kursi > 45 {
+			fmt.Println("Nomor kursi tidak sesuai zona.")
+			return
+		}
+	default:
+		fmt.Println("Pilihan zona tidak valid.")
+		return
+	}
+
+	for i = 0; i < jumlah; i++ {
+		if tiketTerjual[i].NomorKursi == kursi {
+			fmt.Printf("Kursi nomor %d sudah dibeli oleh %s.\n", kursi, tiketTerjual[i].NamaPembeli)
+			return
+		}
+	}
+
+	tiketTerjual[jumlah] = Tiket{nama, kursi, namaZona, harga}
+	fmt.Printf("\nTiket berhasil dibeli oleh %s untuk kursi %d di zona %s dengan harga Rp%d\n", nama, kursi, namaZona, harga)
+}
+
+func cariPembeli() {
+	var pilihan int
+	fmt.Println("Cari berdasarkan:")
+	fmt.Println("1. Nama Pembeli (Sequential Search)")
+	fmt.Println("2. Nomor Kursi (Binary Search)")
+	fmt.Print("Masukkan pilihan: ")
+	fmt.Scan(&pilihan)
+
+	switch pilihan {
+	case 1:
+		var nama string
+		fmt.Print("Masukkan nama pembeli: ")
+		fmt.Scan(&nama)
+		index := sequentialSearch(&tiketTerjual, hitungJumlahTiket(), nama)
+		if index == -1 {
+			fmt.Println("Pembeli tidak ditemukan.")
+		} else {
+			fmt.Printf("Pembeli ditemukan: %s duduk di kursi %d (Zona %s) dengan harga Rp%d\n",
+				tiketTerjual[index].NamaPembeli,
+				tiketTerjual[index].NomorKursi,
+				tiketTerjual[index].Zona,
+				tiketTerjual[index].Harga)
+		}
+	case 2:
+		jumlah := hitungJumlahTiket()
+		if jumlah == 0 {
+			fmt.Println("Belum ada tiket terjual.")
+			return
+		}
+		selectionSortKursiAscending(&tiketTerjual, jumlah)
+		var kursi int
+		fmt.Print("Masukkan nomor kursi yang dicari: ")
+		fmt.Scan(&kursi)
+		index := binarySearch(&tiketTerjual, jumlah, kursi)
+		if index == -1 {
+			fmt.Println("Kursi tidak ditemukan.")
+		} else {
+			fmt.Printf("Tiket ditemukan: %s duduk di kursi %d (Zona %s) dengan harga Rp%d\n",
+				tiketTerjual[index].NamaPembeli,
+				tiketTerjual[index].NomorKursi,
+				tiketTerjual[index].Zona,
+				tiketTerjual[index].Harga)
+		}
+	default:
+		fmt.Println("Pilihan tidak valid.")
+	}
+}
+
+func urutkanTiket() {
+	var jumlah int
+	jumlah = hitungJumlahTiket()
+	if jumlah == 0 {
+		fmt.Println("Belum ada tiket yang bisa diurutkan.")
+		return
+	}
+
+	var opsi int
+	fmt.Println("Urutkan berdasarkan:")
+	fmt.Println("1. Nomor Kursi (Ascending)")
+	fmt.Println("2. Harga (Descending)")
+	fmt.Println("3. Nama Pembeli (Ascending)")
+	fmt.Println("4. Nama Pembeli (Descending)")
+	fmt.Print("Pilihan Anda: ")
+	fmt.Scan(&opsi)
+
+	switch opsi {
+	case 1:
+		selectionSortKursiAscending(&tiketTerjual, jumlah)
+		fmt.Println("Data diurutkan berdasarkan Nomor Kursi (Ascending).")
+	case 2:
+		selectionSortHargaDescending(&tiketTerjual, jumlah)
+		fmt.Println("Data diurutkan berdasarkan Harga (Descending).")
+	case 3:
+		insertionSortNamaAscending(&tiketTerjual, jumlah)
+		fmt.Println("Data diurutkan berdasarkan Nama Pembeli (Ascending).")
+	case 4:
+		insertionSortNamaDescending(&tiketTerjual, jumlah)
+		fmt.Println("Data diurutkan berdasarkan Nama Pembeli (Descending).")
+	default:
+		fmt.Println("Pilihan tidak valid.")
+		return
+	}
+
+	tampilkanKursi()
+}
+
+func sequentialSearch(A *[NMAX]Tiket, N int, X string) int {
+	var i, idx int
+	idx = -1
+	i = 0
+
+	for idx == -1 && i < N {
+		if strings.ToLower(A[i].NamaPembeli) == strings.ToLower(X) {
+			idx = i
+		}
+		i++
+	}
+
+	return idx
+}
+
+func binarySearch(A *[NMAX]Tiket, n int, x int) int {
+	var left, right, idx, mid int
+
+	left = 0
+	right = n - 1
+	idx = -1
+
+	for left <= right && idx == -1 {
+		mid = (left + right) / 2
+		if x < A[mid].NomorKursi {
+			right = mid - 1
+		} else if x > A[mid].NomorKursi {
+			left = mid + 1
+		} else {
+			idx = mid
+		}
+	}
+
+	return idx
+}
+
+
+func selectionSortKursiAscending(A *[NMAX]Tiket, n int) {
+	var i, idx, pass int
+	var temp Tiket
+
+	for pass = 0; pass < n-1; pass++ {
+		idx = pass
+		for i = pass + 1; i < n; i++ {
+			if A[i].NomorKursi < A[idx].NomorKursi {
+				idx = i
+			}
+		}
+		temp = A[pass]
+		A[pass] = A[idx]
+		A[idx] = temp
+	}
+}
+
+
+func selectionSortHargaDescending(A *[NMAX]Tiket, n int) {
+	var i, idx, pass int
+	var temp Tiket
+
+	for pass = 0; pass < n-1; pass++ {
+		idx = pass
+		for i = pass + 1; i < n; i++ {
+			if A[i].Harga > A[idx].Harga {
+				idx = i
+			}
+		}
+		temp = A[pass]
+		A[pass] = A[idx]
+		A[idx] = temp
+	}
+}
+
+
+func insertionSortNamaAscending(A *[NMAX]Tiket, n int) {
+	var temp Tiket
+	var pass, i int
+
+	for pass = 1; pass < n; pass++ {
+		temp = A[pass]
+		i = pass
+		for i > 0 && strings.ToLower(temp.NamaPembeli) < strings.ToLower(A[i-1].NamaPembeli) {
+			A[i] = A[i-1]
+			i--
+		}
+		A[i] = temp
+	}
+}
+
+func insertionSortNamaDescending(A *[NMAX]Tiket, n int) {
+	var temp Tiket
+	var pass, i int
+
+	for pass = 1; pass < n; pass++ {
+		temp = A[pass]
+		i = pass
+		for i > 0 && strings.ToLower(temp.NamaPembeli) > strings.ToLower(A[i-1].NamaPembeli) {
+			A[i] = A[i-1]
+			i--
+		}
+		A[i] = temp
+	}
+}
+
+
+func clear() {
+	cmd := exec.Command("cmd", "/c", "cls")
+	cmd.Stdout = os.Stdout
+	cmd.Run()
+}
+
+func clearScreen() {
+	fmt.Print("\033[H\033[2J")
+}
